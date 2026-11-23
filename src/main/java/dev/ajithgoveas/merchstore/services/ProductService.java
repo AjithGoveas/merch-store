@@ -1,0 +1,79 @@
+package dev.ajithgoveas.merchstore.services;
+
+import dev.ajithgoveas.merchstore.dto.request.ProductRequest;
+import dev.ajithgoveas.merchstore.dto.response.ProductResponse;
+import dev.ajithgoveas.merchstore.entities.Product;
+import dev.ajithgoveas.merchstore.exception.BusinessRuleException;
+import dev.ajithgoveas.merchstore.exception.ResourceNotFoundException;
+import dev.ajithgoveas.merchstore.repositories.ProductRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class ProductService {
+    private final ProductRepository productRepository;
+
+    @Transactional
+    public ProductResponse createProduct(ProductRequest request) {
+        String normalizedSku = request.sku().trim().toUpperCase();
+
+        if (productRepository.existsBySku(normalizedSku)) {
+            throw new BusinessRuleException("Product with SKU '" + normalizedSku + "' already exists");
+        }
+
+        Product product = Product.builder()
+                .sku(normalizedSku)
+                .name(request.name())
+                .description(request.description())
+                .category(request.category())
+                .unitPrice(request.unitPrice())
+                .build();
+
+        return ProductResponse.from(productRepository.save(product));
+    }
+
+    public List<ProductResponse> getAllProducts() {
+        return productRepository.findAll()
+                .stream()
+                .map(ProductResponse::from)
+                .toList();
+    }
+
+    public ProductResponse getProductById(Long id) {
+        Product product = findProductOrThrow(id);
+        return ProductResponse.from(product);
+    }
+
+    @Transactional
+    public ProductResponse updateProduct(Long id, ProductRequest request) {
+        Product existing = findProductOrThrow(id);
+        String normalizedSku = request.sku().trim().toUpperCase();
+
+        if (!existing.getSku().equals(normalizedSku) && productRepository.existsBySku(normalizedSku)) {
+            throw new BusinessRuleException("Product with SKU '" + normalizedSku + "' already exists");
+        }
+
+        existing.setSku(normalizedSku);
+        existing.setName(request.name());
+        existing.setDescription(request.description());
+        existing.setCategory(request.category());
+        existing.setUnitPrice(request.unitPrice());
+
+        return ProductResponse.from(productRepository.save(existing));
+    }
+
+    @Transactional
+    public void deleteProduct(Long id) {
+        Product existing = findProductOrThrow(id);
+        productRepository.delete(existing);
+    }
+
+    private Product findProductOrThrow(Long id) {
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+    }
+}
