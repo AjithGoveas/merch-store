@@ -27,7 +27,7 @@ public class ProductService {
 
         Product product = Product.builder()
                 .sku(normalizedSku)
-                .name(request.name())
+                .name(request.name().trim())
                 .description(request.description())
                 .category(request.category())
                 .unitPrice(request.unitPrice())

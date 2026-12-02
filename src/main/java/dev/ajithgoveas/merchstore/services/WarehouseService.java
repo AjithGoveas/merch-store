@@ -64,9 +64,11 @@ public class WarehouseService {
         }
 
         existing.setCode(normalizedCode);
-        existing.setName(request.name());
+        existing.setName(request.name().trim());
         existing.setLocation(request.location());
-        existing.setActive(request.active() != null ? request.active() : true);
+        if (request.active() != null) {
+            existing.setActive(request.active());
+        }
 
         return WarehouseResponse.from(warehouseRepository.save(existing));
     }
