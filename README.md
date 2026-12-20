@@ -113,7 +113,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-The `app` container waits for PostgreSQL to become healthy, runs Flyway migrations on startup, validates the schema with Hibernate, and then serves on `http://localhost:8080`.
+The `app` container waits for PostgreSQL to become healthy, runs Flyway migrations on startup, validates the schema with Hibernate, and then serves the API on `http://localhost:8080`. The `frontend` container waits for `app` to become healthy and serves the UI on `http://localhost:3000`, proxying `/api/` to `app:8080` through Nginx.
 
 Useful commands:
 
@@ -126,7 +126,7 @@ docker compose down -v     # stop containers and wipe the database volume
 
 > **Fresh Flyway volume:** if your `pgdata` volume was created by an older Hibernate `ddl-auto: update` setup, start clean once with `docker compose down -v` before `docker compose up --build -d` so Flyway can create its schema history table.
 
-Environment variables such as `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, and `APP_PORT` can be overridden from the shell or a local `.env`.
+Environment variables such as `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `APP_PORT`, and `WEB_PORT` can be overridden from the shell or a local `.env`.
 
 No seed migration ships with the application. You can create data through Swagger UI / the REST API, or run SQL directly:
 
@@ -136,11 +136,13 @@ docker exec -i merch-store-db psql -U postgres -d merchstore
 
 ## Frontend (Vite + React + TypeScript)
 
-The operator UI lives in `frontend/` and proxies `/api` requests to `http://localhost:8080` during development.
+The operator UI lives in `frontend/` and proxies `/api` requests to the backend. In the Docker Compose stack it is built into a static bundle, served by Nginx at `http://localhost:3000`, and proxies `/api/` to `http://app:8080`.
+
+For local hot-reload development, run only the backend stack and start Vite:
 
 ```powershell
 # From the repository root, start PostgreSQL + backend
-docker compose up -d
+docker compose up -d postgres app
 
 # In another terminal
 cd frontend

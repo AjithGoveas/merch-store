@@ -1,9 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Plus, RefreshCw, Warehouse as WarehouseIcon } from 'lucide-react'
 import { api, toApiError, type ApiError } from '../api'
 import { formatDate } from '../format'
 import type { PageResponse, Warehouse } from '../types'
-import { PlusIcon, RefreshIcon } from '../components/icons'
-import { ActiveBadge, Alert, LoadingRow, Modal, Notice, Pagination } from '../components/ui'
+import { ProblemAlert, SuccessBanner, TableSkeleton } from '../components/feedback'
+import { Pagination } from '../components/pagination'
+import {
+  Badge,
+  Button,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  Select,
+  StatusDot,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '../components/ui'
 
 const emptyForm = {
   code: '',
@@ -66,7 +91,7 @@ export function Warehouses() {
         active: form.active,
       })
       setModalOpen(false)
-      setNotice(`Warehouse ${created.code} created.`)
+      setNotice(`Warehouse ${created.code} created and ready to receive stock.`)
       setActiveOnly(false)
       setSort('id,desc')
       setPage(0)
@@ -84,7 +109,9 @@ export function Warehouses() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Network / 03</p>
+          <p className="font-mono text-[10px] font-semibold tracking-[0.22em] text-lime-400/90 uppercase">
+            Network / 03
+          </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-mist-100 sm:text-4xl">
             Warehouses
           </h1>
@@ -93,22 +120,24 @@ export function Warehouses() {
             new stock movements.
           </p>
         </div>
-        <button type="button" className="btn-primary" onClick={openCreate}>
-          <PlusIcon width={16} height={16} />
+        <Button onClick={openCreate}>
+          <Plus className="h-4 w-4" />
           New warehouse
-        </button>
+        </Button>
       </header>
 
-      {notice && <Notice onDismiss={() => setNotice(null)}>{notice}</Notice>}
-      {error && <Alert error={error} onDismiss={() => setError(null)} />}
+      {notice && <SuccessBanner onDismiss={() => setNotice(null)}>{notice}</SuccessBanner>}
+      <ProblemAlert error={error} onDismiss={() => setError(null)} />
 
-      <section className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-700/70 px-4 py-4 sm:px-5">
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-col gap-3 border-b border-ink-700/70 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-mist-100">Warehouse network</h2>
-            <p className="mt-0.5 text-xs text-mist-500">
-              {warehouses ? `${warehouses.page.totalElements} warehouses` : 'Loading warehouses'}
-            </p>
+            <CardTitle>Warehouse network</CardTitle>
+            <CardDescription className="mt-1">
+              {warehouses
+                ? `${warehouses.page.totalElements} warehouses listed`
+                : 'Loading warehouses'}
+            </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-ink-600 bg-ink-900/70 px-3 py-2 text-xs font-medium text-mist-300 transition hover:border-ink-500">
@@ -123,12 +152,12 @@ export function Warehouses() {
               />
               Active only
             </label>
-            <label htmlFor="warehouse-sort" className="sr-only">
+            <Label htmlFor="warehouse-sort" className="sr-only">
               Sort warehouses
-            </label>
-            <select
+            </Label>
+            <Select
               id="warehouse-sort"
-              className="input w-auto py-2 text-xs"
+              className="w-auto text-xs"
               value={sort}
               onChange={(event) => {
                 setSort(event.target.value)
@@ -139,13 +168,13 @@ export function Warehouses() {
               <option value="id,desc">Newest first</option>
               <option value="code,asc">Code A–Z</option>
               <option value="name,asc">Name A–Z</option>
-            </select>
-            <label htmlFor="warehouse-size" className="sr-only">
+            </Select>
+            <Label htmlFor="warehouse-size" className="sr-only">
               Rows per page
-            </label>
-            <select
+            </Label>
+            <Select
               id="warehouse-size"
-              className="input w-auto py-2 text-xs"
+              className="w-auto text-xs"
               value={size}
               onChange={(event) => {
                 setSize(Number(event.target.value))
@@ -155,114 +184,132 @@ export function Warehouses() {
               <option value={10}>10 rows</option>
               <option value={20}>20 rows</option>
               <option value={50}>50 rows</option>
-            </select>
-            <button
-              type="button"
-              className="btn-ghost px-2.5 py-2"
+            </Select>
+            <Button
+              variant="outline"
+              size="icon"
               aria-label="Refresh warehouses"
               onClick={() => setReloadKey((key) => key + 1)}
               disabled={loading}
             >
-              <RefreshIcon width={15} height={15} className={loading ? 'animate-spin' : ''} />
-            </button>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
           </div>
-        </div>
+        </CardHeader>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse">
-            <thead className="bg-ink-900/60">
-              <tr>
-                <th className="th">ID</th>
-                <th className="th">Code</th>
-                <th className="th">Warehouse</th>
-                <th className="th">Location</th>
-                <th className="th">Status</th>
-                <th className="th">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && items.length === 0 ? (
-                <LoadingRow colSpan={6} label="Loading warehouses…" />
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-14 text-center">
+        <Table>
+          <TableHeader>
+            <TableRow className="border-t-0 hover:bg-transparent">
+              <TableHead>ID</TableHead>
+              <TableHead>Code</TableHead>
+              <TableHead>Warehouse</TableHead>
+              <TableHead>Location</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Updated</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading && items.length === 0 ? (
+              <TableSkeleton columns={6} rows={5} />
+            ) : items.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="px-4 py-14 text-center">
+                  <div className="mx-auto flex max-w-sm flex-col items-center gap-2">
+                    <span className="rounded-xl border border-ink-600 bg-ink-900/70 p-2.5 text-mist-300">
+                      <WarehouseIcon className="h-5 w-5" />
+                    </span>
                     <p className="text-sm font-medium text-mist-300">No warehouses found</p>
-                    <p className="mt-1 text-xs text-mist-500">
+                    <p className="text-xs leading-relaxed text-mist-500">
                       {activeOnly
                         ? 'No active warehouses match this filter.'
                         : 'Create a warehouse to start receiving stock.'}
                     </p>
-                  </td>
-                </tr>
-              ) : (
-                items.map((warehouse) => (
-                  <tr key={warehouse.id} className="table-row">
-                    <td className="td num text-mist-500">#{warehouse.id}</td>
-                    <td className="td num text-xs font-semibold text-lime-400">{warehouse.code}</td>
-                    <td className="td font-medium text-mist-100">{warehouse.name}</td>
-                    <td className="td">{warehouse.location}</td>
-                    <td className="td">
-                      <ActiveBadge active={warehouse.active} />
-                    </td>
-                    <td className="td text-xs text-mist-500">{formatDate(warehouse.updatedAt)}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                    <Button size="sm" className="mt-2" onClick={openCreate}>
+                      <Plus className="h-3.5 w-3.5" />
+                      Create warehouse
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((warehouse) => (
+                <TableRow key={warehouse.id}>
+                  <TableCell className="font-mono text-mist-500">#{warehouse.id}</TableCell>
+                  <TableCell className="font-mono text-xs font-semibold text-lime-400">
+                    {warehouse.code}
+                  </TableCell>
+                  <TableCell className="font-medium text-mist-100">{warehouse.name}</TableCell>
+                  <TableCell>{warehouse.location}</TableCell>
+                  <TableCell>
+                    <Badge variant={warehouse.active ? 'active' : 'inactive'}>
+                      <StatusDot />
+                      {warehouse.active ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-mist-500">
+                    {formatDate(warehouse.updatedAt)}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
         {warehouses && <Pagination page={warehouses.page} onChange={setPage} disabled={loading} />}
-      </section>
+      </Card>
 
-      {modalOpen && (
-        <Modal
-          title="New warehouse"
-          description="Codes are normalized to uppercase by the API."
-          onClose={() => setModalOpen(false)}
-        >
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New warehouse</DialogTitle>
+            <DialogDescription>
+              Codes are normalized to uppercase by the API. Active warehouses accept stock
+              movements; inactive warehouses stay visible for history and reporting.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4">
-            {formError && <Alert error={formError} onDismiss={() => setFormError(null)} />}
+            <ProblemAlert error={formError} onDismiss={() => setFormError(null)} />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="warehouse-code" className="label">
-                  Code
-                </label>
-                <input
+                <Label htmlFor="warehouse-code">Code</Label>
+                <Input
                   id="warehouse-code"
-                  className="input font-mono uppercase"
+                  className="font-mono uppercase"
                   placeholder="WH-BLR-01"
                   maxLength={32}
                   required
                   value={form.code}
                   onChange={(event) => setForm({ ...form, code: event.target.value })}
                 />
+                <p className="mt-1.5 text-[11px] text-mist-500">
+                  Required, up to 32 characters, unique across the network.
+                </p>
               </div>
               <div>
-                <label htmlFor="warehouse-name" className="label">
-                  Name
-                </label>
-                <input
+                <Label htmlFor="warehouse-name">Name</Label>
+                <Input
                   id="warehouse-name"
-                  className="input"
                   placeholder="Bengaluru Central"
                   required
                   value={form.name}
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                 />
+                <p className="mt-1.5 text-[11px] text-mist-500">
+                  Required, up to 100 characters.
+                </p>
               </div>
             </div>
             <div>
-              <label htmlFor="warehouse-location" className="label">
-                Location
-              </label>
-              <input
+              <Label htmlFor="warehouse-location">Location</Label>
+              <Input
                 id="warehouse-location"
-                className="input"
                 placeholder="Bengaluru, KA"
                 required
                 value={form.location}
                 onChange={(event) => setForm({ ...form, location: event.target.value })}
               />
+              <p className="mt-1.5 text-[11px] text-mist-500">
+                Required, up to 255 characters.
+              </p>
             </div>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-600 bg-ink-900/60 p-3.5">
               <input
@@ -278,17 +325,17 @@ export function Warehouses() {
                 </span>
               </span>
             </label>
-            <div className="flex justify-end gap-2 border-t border-ink-700/70 pt-4">
-              <button type="button" className="btn-ghost" onClick={() => setModalOpen(false)}>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalOpen(false)}>
                 Cancel
-              </button>
-              <button type="submit" className="btn-primary" disabled={submitting}>
+              </Button>
+              <Button type="submit" disabled={submitting}>
                 {submitting ? 'Creating…' : 'Create warehouse'}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
-        </Modal>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

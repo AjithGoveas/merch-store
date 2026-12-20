@@ -1,10 +1,11 @@
-import { useState, type ComponentType, type SVGProps } from 'react'
+import { useState } from 'react'
 import {
-  AlertTriangleIcon,
-  BoxIcon,
-  SwapIcon,
-  WarehouseIcon,
-} from './components/icons'
+  AlertTriangle,
+  ArrowLeftRight,
+  Package,
+  Warehouse,
+  type LucideIcon,
+} from 'lucide-react'
 import type { LedgerTarget } from './types'
 import { Dashboard } from './views/Dashboard'
 import { Movements } from './views/Movements'
@@ -17,14 +18,14 @@ interface NavItem {
   id: View
   index: string
   label: string
-  icon: ComponentType<SVGProps<SVGSVGElement>>
+  icon: LucideIcon
 }
 
 const navItems: NavItem[] = [
-  { id: 'low-stock', index: '01', label: 'Low stock', icon: AlertTriangleIcon },
-  { id: 'products', index: '02', label: 'Products', icon: BoxIcon },
-  { id: 'warehouses', index: '03', label: 'Warehouses', icon: WarehouseIcon },
-  { id: 'movements', index: '04', label: 'Stock movements', icon: SwapIcon },
+  { id: 'low-stock', index: '01', label: 'Low stock', icon: AlertTriangle },
+  { id: 'products', index: '02', label: 'Products', icon: Package },
+  { id: 'warehouses', index: '03', label: 'Warehouses', icon: Warehouse },
+  { id: 'movements', index: '04', label: 'Stock movements', icon: ArrowLeftRight },
 ]
 
 export default function App() {
@@ -63,7 +64,10 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setView(item.id)}
+                  onClick={() => {
+                    setLedgerTarget(null)
+                    setView(item.id)
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition ${
                     active
@@ -72,13 +76,13 @@ export default function App() {
                   }`}
                 >
                   <Icon
-                    width={17}
-                    height={17}
-                    className={active ? 'text-lime-400' : 'text-mist-500 group-hover:text-mist-300'}
+                    className={`h-4 w-4 ${
+                      active ? 'text-lime-400' : 'text-mist-500 group-hover:text-mist-300'
+                    }`}
                   />
                   <span className="flex-1">{item.label}</span>
                   <span
-                    className={`num text-[9px] ${
+                    className={`font-mono text-[9px] tabular-nums ${
                       active ? 'text-lime-400/80' : 'text-mist-600'
                     }`}
                   >
@@ -138,7 +142,10 @@ export default function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setView(item.id)}
+                  onClick={() => {
+                    setLedgerTarget(null)
+                    setView(item.id)
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                     active
@@ -146,7 +153,7 @@ export default function App() {
                       : 'border-transparent text-mist-300 hover:bg-ink-800'
                   }`}
                 >
-                  <Icon width={14} height={14} />
+                  <Icon className="h-3.5 w-3.5" />
                   {item.label}
                 </button>
               )

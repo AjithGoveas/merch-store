@@ -86,6 +86,8 @@ export interface StockMovementRequest {
 
 export interface LedgerTarget {
   inventoryItemId: number
+  productId: number
   warehouseId: number
   label: string
+  intent: 'restock' | 'ledger'
 }
