@@ -21,6 +21,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -115,7 +119,7 @@ class InventoryServiceTest {
     }
 
     private void stubExistingInventory(InventoryItem item) {
-        when(inventoryItemRepository.findByProductIdAndWarehouseId(PRODUCT_ID, WAREHOUSE_ID))
+        when(inventoryItemRepository.findByProductIdAndWarehouseIdForUpdate(PRODUCT_ID, WAREHOUSE_ID))
                 .thenReturn(Optional.of(item));
     }
 
@@ -218,7 +222,7 @@ class InventoryServiceTest {
     void recordMovement_autoInitializesMissingInventoryItem() {
         // Arrange
         stubProductAndWarehouse(activeWarehouse);
-        when(inventoryItemRepository.findByProductIdAndWarehouseId(PRODUCT_ID, WAREHOUSE_ID))
+        when(inventoryItemRepository.findByProductIdAndWarehouseIdForUpdate(PRODUCT_ID, WAREHOUSE_ID))
                 .thenReturn(Optional.empty());
         stubSaves();
 
@@ -242,7 +246,7 @@ class InventoryServiceTest {
     void recordMovement_newSlotStartsAtZero() {
         // Arrange
         stubProductAndWarehouse(activeWarehouse);
-        when(inventoryItemRepository.findByProductIdAndWarehouseId(PRODUCT_ID, WAREHOUSE_ID))
+        when(inventoryItemRepository.findByProductIdAndWarehouseIdForUpdate(PRODUCT_ID, WAREHOUSE_ID))
                 .thenReturn(Optional.empty());
 
         // Act + Assert
@@ -488,7 +492,7 @@ class InventoryServiceTest {
         when(inventoryItemRepository.existsById(INVENTORY_ITEM_ID)).thenReturn(false);
 
         // Act + Assert
-        assertThatThrownBy(() -> inventoryService.getMovementHistory(INVENTORY_ITEM_ID))
+        assertThatThrownBy(() -> inventoryService.getMovementHistory(INVENTORY_ITEM_ID, PageRequest.of(0, 20)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining(String.valueOf(INVENTORY_ITEM_ID));
 
@@ -520,22 +524,40 @@ class InventoryServiceTest {
                 .reason("restock")
                 .createdAt(Instant.parse("2026-01-01T10:00:00Z"))
                 .build();
+        Pageable pageable = PageRequest.of(0, 20);
         when(inventoryItemRepository.existsById(INVENTORY_ITEM_ID)).thenReturn(true);
-        when(stockMovementRepository.findByInventoryItemIdOrderByCreatedAtDesc(INVENTORY_ITEM_ID))
-                .thenReturn(List.of(newest, oldest));
+        when(stockMovementRepository.findByInventoryItemId(INVENTORY_ITEM_ID, pageable))
+                .thenReturn(new PageImpl<>(List.of(newest, oldest), pageable, 2));
 
         // Act
-        List<StockMovementResponse> responses = inventoryService.getMovementHistory(INVENTORY_ITEM_ID);
+        Page<StockMovementResponse> responses = inventoryService.getMovementHistory(INVENTORY_ITEM_ID, pageable);
 
         // Assert
-        assertThat(responses)
+        assertThat(responses.getContent())
                 .hasSize(2)
                 .extracting(StockMovementResponse::id)
                 .containsExactly(200L, 100L);
-        assertThat(responses.getFirst().inventoryItemId()).isEqualTo(INVENTORY_ITEM_ID);
-        assertThat(responses.getFirst().movementType()).isEqualTo(MovementType.OUTBOUND);
-        assertThat(responses.getFirst().quantityDelta()).isEqualTo(-2);
-        assertThat(responses.getFirst().balanceAfter()).isEqualTo(8);
-        verify(stockMovementRepository).findByInventoryItemIdOrderByCreatedAtDesc(INVENTORY_ITEM_ID);
+        assertThat(responses.getContent().getFirst().inventoryItemId()).isEqualTo(INVENTORY_ITEM_ID);
+        assertThat(responses.getContent().getFirst().movementType()).isEqualTo(MovementType.OUTBOUND);
+        assertThat(responses.getContent().getFirst().quantityDelta()).isEqualTo(-2);
+        assertThat(responses.getContent().getFirst().balanceAfter()).isEqualTo(8);
+        verify(stockMovementRepository).findByInventoryItemId(INVENTORY_ITEM_ID, pageable);
+    }
+
+    @Test
+    @DisplayName("getLowStockItems maps low-stock repository results for an optional warehouse filter")
+    void getLowStockItems_mapsFilteredPage() {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 20);
+        when(inventoryItemRepository.findLowStock(WAREHOUSE_ID, pageable))
+                .thenReturn(new PageImpl<>(List.of(inventoryItem(3, 5)), pageable, 1));
+
+        // Act
+        Page<InventoryItemResponse> responses = inventoryService.getLowStockItems(WAREHOUSE_ID, pageable);
+
+        // Assert
+        assertThat(responses.getContent()).hasSize(1);
+        assertThat(responses.getContent().getFirst().lowStock()).isTrue();
+        verify(inventoryItemRepository).findLowStock(WAREHOUSE_ID, pageable);
     }
 }

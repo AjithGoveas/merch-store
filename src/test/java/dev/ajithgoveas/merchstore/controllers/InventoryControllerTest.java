@@ -14,6 +14,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +26,8 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -131,19 +137,56 @@ class InventoryControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/v1/inventory/{inventoryItemId}/movements returns 200 OK")
+    @DisplayName("GET /api/v1/inventory/{inventoryItemId}/movements returns 200 OK with a page")
     void getMovementHistory_returnsOk() throws Exception {
         // Arrange
-        when(inventoryService.getMovementHistory(10L)).thenReturn(List.of(movementResponse()));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(inventoryService.getMovementHistory(eq(10L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(movementResponse()), pageable, 1));
 
         // Act + Assert
         mockMvc.perform(get("/api/v1/inventory/10/movements"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].inventoryItemId").value(10))
-                .andExpect(jsonPath("$[0].movementType").value("INBOUND"));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].inventoryItemId").value(10))
+                .andExpect(jsonPath("$.content[0].movementType").value("INBOUND"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(inventoryService).getMovementHistory(10L);
+        verify(inventoryService).getMovementHistory(eq(10L), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/inventory/low-stock returns 200 OK with a page")
+    void getLowStockItems_returnsOk() throws Exception {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 20);
+        when(inventoryService.getLowStockItems(isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(inventoryItemResponse()), pageable, 1));
+
+        // Act + Assert
+        mockMvc.perform(get("/api/v1/inventory/low-stock"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].lowStock").value(true))
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        verify(inventoryService).getLowStockItems(isNull(), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/inventory/low-stock forwards an optional warehouseId filter")
+    void getLowStockItems_forwardsWarehouseFilter() throws Exception {
+        // Arrange
+        Pageable pageable = PageRequest.of(0, 20);
+        when(inventoryService.getLowStockItems(eq(2L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(inventoryItemResponse()), pageable, 1));
+
+        // Act + Assert
+        mockMvc.perform(get("/api/v1/inventory/low-stock").param("warehouseId", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].warehouseId").value(2));
+
+        verify(inventoryService).getLowStockItems(eq(2L), any(Pageable.class));
     }
 
     // ------------------------------------------------------------------
@@ -251,5 +294,21 @@ class InventoryControllerTest {
                 .andExpect(jsonPath("$.title").value("Database Conflict"))
                 .andExpect(jsonPath("$.detail")
                         .value("Operation violates database integrity or referential constraints"));
+    }
+
+    @Test
+    @DisplayName("OptimisticLockingFailureException is rendered as 409 ProblemDetail")
+    void optimisticLockingFailure_isRenderedAsConflict() throws Exception {
+        // Arrange
+        when(inventoryService.recordMovement(any(StockMovementRequest.class)))
+                .thenThrow(new OptimisticLockingFailureException("stale version"));
+
+        // Act + Assert
+        mockMvc.perform(post("/api/v1/inventory/movements")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_MOVEMENT_JSON))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.title").value("Concurrent Update Conflict"));
     }
 }

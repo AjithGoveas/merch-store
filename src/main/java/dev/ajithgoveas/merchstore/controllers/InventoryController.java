@@ -6,6 +6,10 @@ import dev.ajithgoveas.merchstore.dto.response.StockMovementResponse;
 import dev.ajithgoveas.merchstore.services.InventoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,8 +41,18 @@ public class InventoryController {
     }
 
     @GetMapping("/{inventoryItemId}/movements")
-    public ResponseEntity<List<StockMovementResponse>> getMovementHistory(@PathVariable Long inventoryItemId) {
-        List<StockMovementResponse> movements = inventoryService.getMovementHistory(inventoryItemId);
+    public ResponseEntity<Page<StockMovementResponse>> getMovementHistory(
+            @PathVariable Long inventoryItemId,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<StockMovementResponse> movements = inventoryService.getMovementHistory(inventoryItemId, pageable);
         return ResponseEntity.status(HttpStatus.OK).body(movements);
+    }
+
+    @GetMapping("/low-stock")
+    public ResponseEntity<Page<InventoryItemResponse>> getLowStockItems(
+            @RequestParam(required = false) Long warehouseId,
+            @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        Page<InventoryItemResponse> items = inventoryService.getLowStockItems(warehouseId, pageable);
+        return ResponseEntity.status(HttpStatus.OK).body(items);
     }
 }

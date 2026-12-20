@@ -14,6 +14,8 @@ import dev.ajithgoveas.merchstore.repositories.ProductRepository;
 import dev.ajithgoveas.merchstore.repositories.StockMovementRepository;
 import dev.ajithgoveas.merchstore.repositories.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,7 +42,7 @@ public class InventoryService {
         }
 
         InventoryItem inventoryItem = inventoryItemRepository
-                .findByProductIdAndWarehouseId(product.getId(), warehouse.getId())
+                .findByProductIdAndWarehouseIdForUpdate(product.getId(), warehouse.getId())
                 .orElseGet(() -> InventoryItem.builder()
                         .product(product)
                         .warehouse(warehouse)
@@ -98,13 +100,17 @@ public class InventoryService {
                 .toList();
     }
 
-    public List<StockMovementResponse> getMovementHistory(Long inventoryItemId) {
+    public Page<StockMovementResponse> getMovementHistory(Long inventoryItemId, Pageable pageable) {
         if(!inventoryItemRepository.existsById(inventoryItemId)) {
             throw new ResourceNotFoundException("Inventory item with ID '" + inventoryItemId + "' not found");
         }
 
-        return stockMovementRepository.findByInventoryItemIdOrderByCreatedAtDesc(inventoryItemId).stream()
-                .map(StockMovementResponse::from)
-                .toList();
+        return stockMovementRepository.findByInventoryItemId(inventoryItemId, pageable)
+                .map(StockMovementResponse::from);
+    }
+
+    public Page<InventoryItemResponse> getLowStockItems(Long warehouseId, Pageable pageable) {
+        return inventoryItemRepository.findLowStock(warehouseId, pageable)
+                .map(InventoryItemResponse::from);
     }
 }

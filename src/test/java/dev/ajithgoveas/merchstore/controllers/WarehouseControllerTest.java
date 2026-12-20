@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -86,29 +89,34 @@ class WarehouseControllerTest {
     @DisplayName("GET /api/v1/warehouses defaults to activeOnly=false")
     void getAllWarehouses_defaultsToAll() throws Exception {
         // Arrange
-        when(warehouseService.getAllWarehouses(false)).thenReturn(List.of(warehouseResponse()));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(warehouseService.getAllWarehouses(eq(false), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(warehouseResponse()), pageable, 1));
 
         // Act + Assert
         mockMvc.perform(get("/api/v1/warehouses"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].code").value("WH-EAST"));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].code").value("WH-EAST"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(warehouseService).getAllWarehouses(false);
+        verify(warehouseService).getAllWarehouses(eq(false), any(Pageable.class));
     }
 
     @Test
     @DisplayName("GET /api/v1/warehouses?activeOnly=true forwards the flag")
     void getAllWarehouses_activeOnlyForwardsFlag() throws Exception {
         // Arrange
-        when(warehouseService.getAllWarehouses(true)).thenReturn(List.of(warehouseResponse()));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(warehouseService.getAllWarehouses(eq(true), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(warehouseResponse()), pageable, 1));
 
         // Act + Assert
         mockMvc.perform(get("/api/v1/warehouses").param("activeOnly", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].active").value(true));
+                .andExpect(jsonPath("$.content[0].active").value(true));
 
-        verify(warehouseService).getAllWarehouses(true);
+        verify(warehouseService).getAllWarehouses(eq(true), any(Pageable.class));
     }
 
     @Test

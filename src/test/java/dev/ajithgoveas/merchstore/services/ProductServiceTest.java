@@ -13,6 +13,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -124,29 +128,32 @@ class ProductServiceTest {
     @DisplayName("getAllProducts maps a populated result set")
     void getAllProducts_returnsMappedProducts() {
         // Arrange
-        when(productRepository.findAll()).thenReturn(List.of(
+        Pageable pageable = PageRequest.of(0, 20);
+        when(productRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(
                 product(1L, "SKU-1", "Tee"),
                 product(2L, "SKU-2", "Cap")
-        ));
+        ), pageable, 2));
 
         // Act
-        List<ProductResponse> responses = productService.getAllProducts();
+        Page<ProductResponse> responses = productService.getAllProducts(pageable);
 
         // Assert
-        assertThat(responses)
+        assertThat(responses.getContent())
                 .hasSize(2)
                 .extracting(ProductResponse::sku)
                 .containsExactly("SKU-1", "SKU-2");
+        assertThat(responses.getTotalElements()).isEqualTo(2);
     }
 
     @Test
-    @DisplayName("getAllProducts returns an empty list when no products exist")
+    @DisplayName("getAllProducts returns an empty page when no products exist")
     void getAllProducts_returnsEmptyList() {
         // Arrange
-        when(productRepository.findAll()).thenReturn(List.of());
+        Pageable pageable = PageRequest.of(0, 20);
+        when(productRepository.findAll(pageable)).thenReturn(Page.empty(pageable));
 
         // Act
-        List<ProductResponse> responses = productService.getAllProducts();
+        Page<ProductResponse> responses = productService.getAllProducts(pageable);
 
         // Assert
         assertThat(responses).isEmpty();

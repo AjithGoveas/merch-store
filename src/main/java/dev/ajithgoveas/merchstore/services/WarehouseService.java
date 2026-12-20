@@ -7,10 +7,10 @@ import dev.ajithgoveas.merchstore.exception.BusinessRuleException;
 import dev.ajithgoveas.merchstore.exception.ResourceNotFoundException;
 import dev.ajithgoveas.merchstore.repositories.WarehouseRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -36,16 +36,11 @@ public class WarehouseService {
         }
     }
 
-    public List<WarehouseResponse> getAllWarehouses(boolean activeOnly) {
-        if(activeOnly) {
-            return warehouseRepository.findByActiveTrue().stream()
-                    .map(WarehouseResponse::from)
-                    .toList();
-        } else {
-            return warehouseRepository.findAll().stream()
-                    .map(WarehouseResponse::from)
-                    .toList();
-        }
+    public Page<WarehouseResponse> getAllWarehouses(boolean activeOnly, Pageable pageable) {
+        Page<Warehouse> warehouses = activeOnly
+                ? warehouseRepository.findByActiveTrue(pageable)
+                : warehouseRepository.findAll(pageable);
+        return warehouses.map(WarehouseResponse::from);
     }
 
     public WarehouseResponse getWarehouseById(Long id) {

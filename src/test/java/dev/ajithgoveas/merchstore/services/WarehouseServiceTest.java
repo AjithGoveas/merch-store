@@ -13,6 +13,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -127,34 +131,37 @@ class WarehouseServiceTest {
     @DisplayName("getAllWarehouses(true) uses the active-only query")
     void getAllWarehouses_activeOnly_usesActiveQuery() {
         // Arrange
-        when(warehouseRepository.findByActiveTrue()).thenReturn(List.of(warehouse(1L, "WH-1", true)));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(warehouseRepository.findByActiveTrue(pageable))
+                .thenReturn(new PageImpl<>(List.of(warehouse(1L, "WH-1", true)), pageable, 1));
 
         // Act
-        List<WarehouseResponse> responses = warehouseService.getAllWarehouses(true);
+        Page<WarehouseResponse> responses = warehouseService.getAllWarehouses(true, pageable);
 
         // Assert
-        assertThat(responses).hasSize(1);
-        assertThat(responses.getFirst().active()).isTrue();
-        verify(warehouseRepository).findByActiveTrue();
-        verify(warehouseRepository, never()).findAll();
+        assertThat(responses.getContent()).hasSize(1);
+        assertThat(responses.getContent().getFirst().active()).isTrue();
+        verify(warehouseRepository).findByActiveTrue(pageable);
+        verify(warehouseRepository, never()).findAll(any(Pageable.class));
     }
 
     @Test
     @DisplayName("getAllWarehouses(false) fetches every warehouse")
     void getAllWarehouses_all_usesFindAll() {
         // Arrange
-        when(warehouseRepository.findAll()).thenReturn(List.of(
+        Pageable pageable = PageRequest.of(0, 20);
+        when(warehouseRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(
                 warehouse(1L, "WH-1", true),
                 warehouse(2L, "WH-2", false)
-        ));
+        ), pageable, 2));
 
         // Act
-        List<WarehouseResponse> responses = warehouseService.getAllWarehouses(false);
+        Page<WarehouseResponse> responses = warehouseService.getAllWarehouses(false, pageable);
 
         // Assert
-        assertThat(responses).hasSize(2);
-        verify(warehouseRepository).findAll();
-        verify(warehouseRepository, never()).findByActiveTrue();
+        assertThat(responses.getContent()).hasSize(2);
+        verify(warehouseRepository).findAll(pageable);
+        verify(warehouseRepository, never()).findByActiveTrue(any(Pageable.class));
     }
 
     @Test

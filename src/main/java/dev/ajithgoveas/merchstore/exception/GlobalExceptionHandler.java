@@ -1,6 +1,7 @@
 package dev.ajithgoveas.merchstore.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -54,6 +55,17 @@ public class GlobalExceptionHandler {
                 "Operation violates database integrity or referential constraints"
         );
         problem.setTitle("Database Conflict");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLocking(OptimisticLockingFailureException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "The resource was modified by another transaction. Please retry."
+        );
+        problem.setTitle("Concurrent Update Conflict");
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

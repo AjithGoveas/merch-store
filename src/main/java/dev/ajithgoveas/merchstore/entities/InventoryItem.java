@@ -26,6 +26,9 @@ public class InventoryItem extends BaseAuditEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    private Long version;
+
     @NotNull(message = "Available quantity is required")
     @Min(value = 0, message = "Available quantity must be greater than or equal to 0")
     @Builder.Default

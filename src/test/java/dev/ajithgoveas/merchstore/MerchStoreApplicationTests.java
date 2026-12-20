@@ -1,11 +1,11 @@
 package dev.ajithgoveas.merchstore;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
-@Disabled("Requires Testcontainers PostgreSQL setup in Sprint 2")
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class MerchStoreApplicationTests {
 
 	@Test

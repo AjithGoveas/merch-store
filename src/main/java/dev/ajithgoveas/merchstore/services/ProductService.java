@@ -7,10 +7,10 @@ import dev.ajithgoveas.merchstore.exception.BusinessRuleException;
 import dev.ajithgoveas.merchstore.exception.ResourceNotFoundException;
 import dev.ajithgoveas.merchstore.repositories.ProductRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -36,11 +36,8 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(product));
     }
 
-    public List<ProductResponse> getAllProducts() {
-        return productRepository.findAll()
-                .stream()
-                .map(ProductResponse::from)
-                .toList();
+    public Page<ProductResponse> getAllProducts(Pageable pageable) {
+        return productRepository.findAll(pageable).map(ProductResponse::from);
     }
 
     public ProductResponse getProductById(Long id) {

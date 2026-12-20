@@ -12,6 +12,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -87,18 +91,21 @@ class ProductControllerTest {
     }
 
     @Test
-    @DisplayName("GET /api/v1/products returns 200 OK with a list")
+    @DisplayName("GET /api/v1/products returns 200 OK with a page")
     void getAllProducts_returnsOk() throws Exception {
         // Arrange
-        when(productService.getAllProducts()).thenReturn(List.of(productResponse()));
+        Pageable pageable = PageRequest.of(0, 20);
+        when(productService.getAllProducts(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(productResponse()), pageable, 1));
 
         // Act + Assert
         mockMvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].sku").value("SKU-001"));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].sku").value("SKU-001"))
+                .andExpect(jsonPath("$.totalElements").value(1));
 
-        verify(productService).getAllProducts();
+        verify(productService).getAllProducts(any(Pageable.class));
     }
 
     @Test
