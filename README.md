@@ -2,6 +2,16 @@
 
 A multi-warehouse inventory management backend built with Java 21 and Spring Boot 4. It tracks stock across warehouses, records every movement in an append-only audit ledger, and is safe under concurrent stock mutations.
 
+## Repository Layout
+
+```text
+merch-store/
+├── backend/                 # Spring Boot application (Maven project)
+├── docker-compose.yml       # PostgreSQL + backend
+├── .github/workflows/       # CI
+└── README.md
+```
+
 ## Key Features
 
 - **Multi-warehouse inventory** with one stock slot per `(product, warehouse)` pair.
@@ -52,7 +62,7 @@ Every stock change goes through `InventoryService.recordMovement(...)` inside a 
 4. **Non-negative stock:** the service rejects operations that would make stock negative with `BusinessRuleException` (`400`), and the schema reinforces `CHECK (available_quantity >= 0)` / `CHECK (reorder_threshold >= 0)`.
 5. **Audit ledger:** successful mutations write an immutable `StockMovement` row with `quantityDelta` and `balanceAfter`, keeping an append-only history.
 
-Flyway owns the schema via `src/main/resources/db/migration/V1__init_schema.sql`; Hibernate only validates the mapping against it.
+Flyway owns the schema via `backend/src/main/resources/db/migration/V1__init_schema.sql`; Hibernate only validates the mapping against it.
 
 ## API Overview
 
@@ -118,21 +128,24 @@ docker exec -i merch-store-db psql -U postgres -d merchstore
 ## Running Tests
 
 ```bash
+cd backend
 ./mvnw test
 ```
 
-On Windows PowerShell, use `.\mvnw.cmd test`.
+On Windows PowerShell, use `cd backend` then `.\mvnw.cmd test`.
 
 The full suite includes unit tests, bean-validation tests, controller slice tests, and Testcontainers PostgreSQL integration tests (`InventoryConcurrencyIT` and `MerchStoreApplicationTests`). **Docker must be running** for the Testcontainers tests.
 
 To run only the non-Docker tests:
 
 ```bash
+cd backend
 ./mvnw test -Dtest='!MerchStoreApplicationTests,!InventoryConcurrencyIT'
 ```
 
 In Windows PowerShell:
 
 ```powershell
+cd backend
 .\mvnw.cmd test "-Dtest=!MerchStoreApplicationTests,!InventoryConcurrencyIT"
 ```
