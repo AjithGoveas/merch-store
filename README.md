@@ -41,16 +41,24 @@ merch-store/
 
 ## Architecture & Concurrency Strategy
 
-The application follows a layered structure:
+The application is a modular monolith organized by feature packages:
 
 ```text
-controllers -> services -> repositories -> entities
+dev.ajithgoveas.merchstore
+├── product/       (api, domain, service)
+├── warehouse/     (api, domain, service)
+├── inventory/     (api, domain, service)
+└── shared/        (config, domain, exception)
 ```
 
-- `controllers` expose `/api/v1` REST endpoints and validate request DTOs.
-- `services` own business rules, transactional boundaries, and stock calculations.
-- `repositories` contain Spring Data JPA queries, including the locked inventory lookup and low-stock filter.
-- `entities` map the relational model: `Product`, `Warehouse`, `InventoryItem`, and `StockMovement`.
+Each feature keeps its own `api` (controllers and DTOs), `domain` (entities and repositories), and `service` layers:
+
+- `api` exposes `/api/v1` REST endpoints and validates request DTOs.
+- `service` owns business rules, transactional boundaries, and stock calculations.
+- `domain` contains the mapped entities (`Product`, `Warehouse`, `InventoryItem`, `StockMovement`) and Spring Data JPA repositories, including the locked inventory lookup and low-stock filter.
+- `shared` holds cross-cutting configuration, auditing base entity, and exception handling.
+
+All modules run in a single Spring Boot process against one PostgreSQL database, so stock updates and ledger inserts share one ACID transaction.
 
 ### Stock Mutation Safety
 
