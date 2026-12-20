@@ -7,6 +7,7 @@ A multi-warehouse inventory management backend built with Java 21 and Spring Boo
 ```text
 merch-store/
 ├── backend/                 # Spring Boot application (Maven project)
+├── frontend/                # React + TypeScript + Tailwind UI (Vite)
 ├── docker-compose.yml       # PostgreSQL + backend
 ├── .github/workflows/       # CI
 └── README.md
@@ -132,6 +133,29 @@ No seed migration ships with the application. You can create data through Swagge
 ```powershell
 docker exec -i merch-store-db psql -U postgres -d merchstore
 ```
+
+## Frontend (Vite + React + TypeScript)
+
+The operator UI lives in `frontend/` and proxies `/api` requests to `http://localhost:8080` during development.
+
+```powershell
+# From the repository root, start PostgreSQL + backend
+docker compose up -d
+
+# In another terminal
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Production build check:
+
+```powershell
+cd frontend
+npm run build
+```
+
+The UI covers low-stock monitoring, product and warehouse creation, stock movement recording, and per-item movement history, with RFC 9457 `ProblemDetail` errors surfaced inline.
 
 ## Running Tests
 
