@@ -1,7 +1,9 @@
 package dev.ajithgoveas.merchstore.exception;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -66,6 +68,14 @@ public class GlobalExceptionHandler {
                 "The resource was modified by another transaction. Please retry."
         );
         problem.setTitle("Concurrent Update Conflict");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    @ExceptionHandler({InvalidDataAccessApiUsageException.class, PropertyReferenceException.class})
+    public ProblemDetail handleInvalidSortOrQuery(Exception ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Invalid Sort or Query Parameter");
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

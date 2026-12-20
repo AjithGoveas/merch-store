@@ -5,6 +5,7 @@ import dev.ajithgoveas.merchstore.dto.response.WarehouseResponse;
 import dev.ajithgoveas.merchstore.services.WarehouseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -26,7 +27,7 @@ public class WarehouseController {
     @GetMapping
     public ResponseEntity<Page<WarehouseResponse>> getAllWarehouses(
             @RequestParam(defaultValue = "false") boolean activeOnly,
-            @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return ResponseEntity.status(HttpStatus.OK).body(warehouseService.getAllWarehouses(activeOnly, pageable));
     }
 

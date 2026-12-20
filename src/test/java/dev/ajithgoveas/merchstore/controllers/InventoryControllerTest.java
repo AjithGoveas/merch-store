@@ -150,7 +150,7 @@ class InventoryControllerTest {
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content[0].inventoryItemId").value(10))
                 .andExpect(jsonPath("$.content[0].movementType").value("INBOUND"))
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.page.totalElements").value(1));
 
         verify(inventoryService).getMovementHistory(eq(10L), any(Pageable.class));
     }
@@ -168,7 +168,7 @@ class InventoryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content[0].lowStock").value(true))
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.page.totalElements").value(1));
 
         verify(inventoryService).getLowStockItems(isNull(), any(Pageable.class));
     }

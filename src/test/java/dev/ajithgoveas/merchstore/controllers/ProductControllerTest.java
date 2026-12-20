@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -103,9 +104,24 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content[0].sku").value("SKU-001"))
-                .andExpect(jsonPath("$.totalElements").value(1));
+                .andExpect(jsonPath("$.page.totalElements").value(1));
 
         verify(productService).getAllProducts(any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("GET /api/v1/products?sort=nonexistent returns 400 ProblemDetail")
+    void getAllProducts_invalidSortReturnsBadRequest() throws Exception {
+        // Arrange
+        when(productService.getAllProducts(any(Pageable.class)))
+                .thenThrow(new InvalidDataAccessApiUsageException("No property 'nonexistent' found"));
+
+        // Act + Assert
+        mockMvc.perform(get("/api/v1/products").param("sort", "nonexistent"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.title").value("Invalid Sort or Query Parameter"))
+                .andExpect(jsonPath("$.detail").value("No property 'nonexistent' found"));
     }
 
     @Test
